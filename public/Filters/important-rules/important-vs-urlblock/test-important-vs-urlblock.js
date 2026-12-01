@@ -2,15 +2,119 @@ import { getAgTestRunner, isSubscribed } from '../../helpers.js';
 
 const agTest = getAgTestRunner(window.location);
 
+const WAIT_TIMEOUT_MS = 3000;
+const POLL_INTERVAL_MS = 50;
+const IMAGE_SELECTOR = '#case1 > img';
+const SUBSCRIBE_ELEMENT_ID = 'subscribe-to-test-important-vs-urlblock-filter';
+const RELOADED_STORAGE_KEY = 'ag-important-vs-urlblock-reloaded';
+
+/**
+ * Waits until the condition is met or the deadline expires.
+ *
+ * @param {Function} condition Condition to check.
+ * @param {Function} [onPoll] Action to run before the next poll.
+ *
+ * @returns {Promise<boolean>} True if the condition was met.
+ */
+const waitForCondition = (condition, onPoll) => {
+    const deadline = Date.now() + WAIT_TIMEOUT_MS;
+
+    return new Promise((resolve) => {
+        const check = () => {
+            if (condition()) {
+                resolve(true);
+                return;
+            }
+
+            if (Date.now() >= deadline) {
+                resolve(false);
+                return;
+            }
+
+            if (onPoll) {
+                onPoll();
+            }
+            setTimeout(check, POLL_INTERVAL_MS);
+        };
+
+        check();
+    });
+};
+
+/**
+ * Checks whether the test image was blocked.
+ *
+ * @returns {boolean} True if the image was removed or hidden.
+ */
+const isImageBlocked = () => {
+    const image = document.querySelector(IMAGE_SELECTOR);
+    return (image === null) || (getComputedStyle(image, null).display === 'none');
+};
+
+/**
+ * Retries the image request after the filter subscription becomes active.
+ * The first request can finish before the extension updates its engine.
+ *
+ * @param {number} retryId Unique request identifier.
+ */
+const retryImageRequest = (retryId) => {
+    const image = document.querySelector(IMAGE_SELECTOR);
+    if (image === null) {
+        return;
+    }
+
+    const retryUrl = new URL(image.src);
+    retryUrl.searchParams.set('ag-test-retry', String(retryId));
+    image.src = retryUrl.href;
+};
+
+/**
+ * Waits for image blocking and retries completed requests while waiting.
+ *
+ * @returns {Promise<boolean>} True if the image was blocked.
+ */
+const waitForImageBlocked = () => {
+    let retryId = 0;
+
+    return waitForCondition(isImageBlocked, () => {
+        const image = document.querySelector(IMAGE_SELECTOR);
+        if (image && image.complete) {
+            retryImageRequest(retryId);
+            retryId += 1;
+        }
+    });
+};
+
 /**
  * Before doing the test, import test-important-vs-urlblock.txt to AdGuard
  */
 window.addEventListener('DOMContentLoaded', () => {
-    const adgCheck = isSubscribed('subscribe-to-test-important-vs-urlblock-filter');
+    agTest(1, '$important rule vs $urlblock exception', async (assert) => {
+        const alreadyReloaded = sessionStorage.getItem(RELOADED_STORAGE_KEY) === 'true';
 
-    agTest(1, '$important rule vs $urlblock exception', (assert) => {
-        const image = document.querySelector('#case1 > img');
-        const imageBlocked = (image === null) || (getComputedStyle(image, null).display === 'none');
-        assert.ok(adgCheck && imageBlocked, '$urlblock exception should not disable $important rule.');
+        if (!alreadyReloaded && !isSubscribed(SUBSCRIBE_ELEMENT_ID)) {
+            const imageBlocked = await waitForImageBlocked();
+
+            // Cosmetic rules need a new document after the network engine becomes active.
+            if (imageBlocked && !isSubscribed(SUBSCRIBE_ELEMENT_ID)) {
+                sessionStorage.setItem(RELOADED_STORAGE_KEY, 'true');
+                window.location.reload();
+                await new Promise(() => {
+                    // Keep the old document's test pending until navigation unloads it.
+                });
+            }
+        }
+
+        const subscriptionReady = await waitForCondition(() => {
+            return isSubscribed(SUBSCRIBE_ELEMENT_ID);
+        });
+        assert.ok(subscriptionReady, 'The test filter subscription should be applied.');
+
+        if (!subscriptionReady) {
+            return;
+        }
+
+        const imageBlocked = await waitForImageBlocked();
+        assert.ok(imageBlocked, 'The image should be blocked: $urlblock should not disable $important.');
     });
 });
