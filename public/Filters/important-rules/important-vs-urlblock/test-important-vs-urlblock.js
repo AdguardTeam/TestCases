@@ -8,6 +8,9 @@ const IMAGE_SELECTOR = '#case1 > img';
 const SUBSCRIBE_ELEMENT_ID = 'subscribe-to-test-important-vs-urlblock-filter';
 const RELOADED_STORAGE_KEY = 'ag-important-vs-urlblock-reloaded';
 
+// Share one counter between both waits so no retry URL repeats within this document.
+let imageRetryId = 0;
+
 /**
  * Waits until the condition is met or the deadline expires.
  *
@@ -74,13 +77,11 @@ const retryImageRequest = (retryId) => {
  * @returns {Promise<boolean>} True if the image was blocked.
  */
 const waitForImageBlocked = () => {
-    let retryId = 0;
-
     return waitForCondition(isImageBlocked, () => {
         const image = document.querySelector(IMAGE_SELECTOR);
         if (image && image.complete) {
-            retryImageRequest(retryId);
-            retryId += 1;
+            retryImageRequest(imageRetryId);
+            imageRetryId += 1;
         }
     });
 };
