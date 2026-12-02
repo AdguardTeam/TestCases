@@ -20,6 +20,10 @@ The format is based on [Keep a Changelog], and this project adheres to
 
 ### Fixed
 
+- Fixed the `$important` versus `$urlblock` testcase to identify whether
+  filter activation or image blocking failed, and reduced redundant image
+  requests while waiting.
+
 ### Security
 
 ## [0.2.127] - 2026-11-23

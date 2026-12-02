@@ -4,6 +4,7 @@ const agTest = getAgTestRunner(window.location);
 
 const WAIT_TIMEOUT_MS = 3000;
 const POLL_INTERVAL_MS = 50;
+const IMAGE_RETRY_INTERVAL_MS = 500;
 const IMAGE_SELECTOR = '#case1 > img';
 const SUBSCRIBE_ELEMENT_ID = 'subscribe-to-test-important-vs-urlblock-filter';
 const RELOADED_STORAGE_KEY = 'ag-important-vs-urlblock-reloaded';
@@ -55,20 +56,16 @@ const isImageBlocked = () => {
 };
 
 /**
- * Retries the image request after the filter subscription becomes active.
+ * Retries the image request with a unique URL.
  * The first request can finish before the extension updates its engine.
  *
+ * @param {HTMLImageElement} image Image to retry.
  * @param {number} retryId Unique request identifier.
  */
-const retryImageRequest = (retryId) => {
-    const image = document.querySelector(IMAGE_SELECTOR);
-    if (image === null) {
-        return;
-    }
-
+const retryImageRequest = (image, retryId) => {
     const retryUrl = new URL(image.src);
-    retryUrl.searchParams.set('ag-test-retry', String(retryId));
-    image.src = retryUrl.href;
+    retryUrl.searchParams.set('ag-test-retry', `${Date.now()}-${retryId}`);
+    image.setAttribute('src', retryUrl.href);
 };
 
 /**
@@ -77,11 +74,15 @@ const retryImageRequest = (retryId) => {
  * @returns {Promise<boolean>} True if the image was blocked.
  */
 const waitForImageBlocked = () => {
+    let nextRetryTime = 0;
+
     return waitForCondition(isImageBlocked, () => {
         const image = document.querySelector(IMAGE_SELECTOR);
-        if (image && image.complete) {
-            retryImageRequest(imageRetryId);
+        const now = Date.now();
+        if (image && image.complete && now >= nextRetryTime) {
+            retryImageRequest(image, imageRetryId);
             imageRetryId += 1;
+            nextRetryTime = now + IMAGE_RETRY_INTERVAL_MS;
         }
     });
 };
@@ -92,6 +93,7 @@ const waitForImageBlocked = () => {
 window.addEventListener('DOMContentLoaded', () => {
     agTest(1, '$important rule vs $urlblock exception', async (assert) => {
         const alreadyReloaded = sessionStorage.getItem(RELOADED_STORAGE_KEY) === 'true';
+        sessionStorage.removeItem(RELOADED_STORAGE_KEY);
 
         if (!alreadyReloaded && !isSubscribed(SUBSCRIBE_ELEMENT_ID)) {
             const imageBlocked = await waitForImageBlocked();
@@ -100,9 +102,11 @@ window.addEventListener('DOMContentLoaded', () => {
             if (imageBlocked && !isSubscribed(SUBSCRIBE_ELEMENT_ID)) {
                 sessionStorage.setItem(RELOADED_STORAGE_KEY, 'true');
                 window.location.reload();
-                await new Promise(() => {
-                    // Keep the old document's test pending until navigation unloads it.
+                await new Promise((resolve) => {
+                    setTimeout(resolve, WAIT_TIMEOUT_MS);
                 });
+                assert.ok(false, 'The page should reload to apply cosmetic rules, but navigation was suppressed.');
+                return;
             }
         }
 
