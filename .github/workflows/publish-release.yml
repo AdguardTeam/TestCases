@@ -323,6 +323,8 @@ jobs:
         with:
           channel: ${{ vars.SLACK_CHANNEL || '#adguard-extension-vcs' }}
           message: >-
-            :x: *filters-tests* release failed (build: ${{ needs.build.result }}) —
+            :x: *filters-tests* release failed (tag: ${{ needs.tag.result }},
+            build: ${{ needs.build.result }}, deploy: ${{ needs.deploy.result }},
+            release: ${{ needs.mirror-and-release.result }}) —
             <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|view run>
           color: danger
