@@ -39,5 +39,7 @@ testcases.agrd.dev,pages.dev#$?##case27:has(div) { remove: true; }
 testcases.agrd.dev,pages.dev#?##case28 > :is(.case28, #main, footer, span):contains(isTest)
 !
 ! Case 29
+! The exception applies only on the exception helper origin.
 testcases.agrd.dev,pages.dev#?##case29.banner:has(a.banner-link)
-testcases.agrd.dev,pages.dev#@?##case29.banner:has(a.banner-link)
+testcases.agrd.dev,pages.dev#?##case29-pipeline-marker:has(.content)
+pages.dev#@?##case29.banner:has(a.banner-link)

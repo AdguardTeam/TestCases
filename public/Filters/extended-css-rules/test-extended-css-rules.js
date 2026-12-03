@@ -1,21 +1,38 @@
 /* eslint-disable no-undef */
 
 import {
+    COMPUTED_STYLE_TIMEOUT_MS,
     getAgTestRunner,
     waitIframeLoad,
     waitForStyleApplied,
-    isSubscribed,
+    waitForComputedStyleApplied,
 } from '../helpers.js';
 
 const agTest = getAgTestRunner(window.location);
+
+// Firefox can clamp async completion timers to 1000 ms in a background tab.
+// Reserve two such delays there and leave 1000 ms for reporting in other browsers.
+const pageBudgetMs = navigator.userAgent.includes('Firefox') ? 1000 : 4000;
+const pageDeadline = Date.now() + pageBudgetMs;
+const getRemainingPageTime = () => Math.max(0, pageDeadline - Date.now());
+let extendedCssApplied = false;
+
+QUnit.begin(async () => {
+    extendedCssApplied = await waitForComputedStyleApplied(
+        document,
+        '#case1',
+        'display',
+        'none',
+        getRemainingPageTime(),
+    );
+});
 
 /**
  * Before doing the test, import test-extended-css-rules.txt to AdGuard
  */
 window.addEventListener('DOMContentLoaded', () => {
-    const adgCheck = isSubscribed('subscribe-to-test-extended-css-rules-filter');
-
     agTest(1, 'simple :has()', (assert) => {
+        assert.ok(extendedCssApplied, 'The Extended CSS rules should be applied before the testcases run');
         assert.equal(window.getComputedStyle(case1).display, 'none');
     });
 
@@ -102,11 +119,20 @@ window.addEventListener('DOMContentLoaded', () => {
     agTest(22, 'rules injection into iframe with localsource', async (assert) => {
         const frame = document.querySelector('#case22 > #frame1');
 
-        // Wait until the frame was fully loaded.
-        await waitIframeLoad(frame);
+        // Wait until the frame is loaded or the page deadline expires.
+        await Promise.race([
+            waitIframeLoad(frame),
+            new Promise((resolve) => { setTimeout(resolve, getRemainingPageTime()); }),
+        ]);
 
         const innerDoc = frame.contentDocument || frame.contentWindow.document;
-        const isOk = await waitForStyleApplied(innerDoc, '#inframe1', 'display', 'none');
+        const isOk = await waitForStyleApplied(
+            innerDoc,
+            '#inframe1',
+            'display',
+            'none',
+            getRemainingPageTime(),
+        );
 
         assert.ok(
             isOk,
@@ -150,8 +176,106 @@ window.addEventListener('DOMContentLoaded', () => {
         assert.equal(window.getComputedStyle(case28).display, 'none');
     });
 
-    agTest(29, 'pseudo-class :has() for extended-css rule exception', (assert) => {
-        const case29 = document.querySelector('#case29');
-        assert.ok(adgCheck && window.getComputedStyle(case29).display === 'block');
+    agTest(29, 'pseudo-class :has() for extended-css rule exception', async (assert) => {
+        const helperMessageTimeoutMs = Math.min(
+            COMPUTED_STYLE_TIMEOUT_MS + 1000,
+            getRemainingPageTime(),
+        );
+        const { hostname } = window.location;
+        const isLocalTest = hostname === 'local.testcases.agrd.dev';
+        const isPagesProductionTest = hostname === 'adguard-testcases.pages.dev';
+        const isProductionTest = hostname === 'testcases.agrd.dev' || isPagesProductionTest;
+        if (hostname.endsWith('.adguard-testcases.pages.dev')) {
+            assert.ok(
+                false,
+                'Case 29 cannot prove its hiding rule on a preview because the exception applies to pages.dev',
+            );
+            return;
+        }
+        if (!isLocalTest && !isProductionTest) {
+            assert.ok(false, `Case 29 does not support ${hostname}; use production or the documented local setup`);
+            return;
+        }
+        const adgCheckPromise = waitForComputedStyleApplied(
+            document,
+            '#subscribe-to-test-extended-css-rules-filter',
+            'display',
+            'none',
+            getRemainingPageTime(),
+        );
+
+        // Use separate origins to check the hiding rule before its exception.
+        const localPort = window.location.port ? `:${window.location.port}` : '';
+        const hidingOrigin = isLocalTest ? window.location.origin : 'https://testcases.agrd.dev';
+        let exceptionOrigin = isLocalTest
+            ? `${window.location.protocol}//local.pages.dev${localPort}`
+            : 'https://adguard-testcases.pages.dev';
+        if (isPagesProductionTest) {
+            exceptionOrigin = window.location.origin;
+        }
+        const helperPath = '/Filters/extended-css-rules/test-files/case29-helper.html';
+
+        const waitForMessage = (type, origin) => {
+            return new Promise((resolve) => {
+                const timer = setTimeout(() => {
+                    // eslint-disable-next-line @typescript-eslint/no-use-before-define
+                    cleanup();
+                    resolve({
+                        applied: false,
+                        pipelineApplied: false,
+                        exceptionApplied: false,
+                    });
+                }, helperMessageTimeoutMs);
+
+                function cleanup() {
+                    clearTimeout(timer);
+                    // eslint-disable-next-line @typescript-eslint/no-use-before-define
+                    window.removeEventListener('message', onMessage);
+                }
+
+                function onMessage(event) {
+                    if (event.origin === origin && event.data?.type === type) {
+                        cleanup();
+                        resolve(event.data);
+                    }
+                }
+
+                window.addEventListener('message', onMessage);
+            });
+        };
+        const createHelperFrame = (url) => {
+            const frame = document.createElement('iframe');
+            frame.src = url;
+            document.querySelector('.container').appendChild(frame);
+            return frame;
+        };
+
+        const hidingResultPromise = waitForMessage('adg-case29-hiding', hidingOrigin);
+        const exceptionResultPromise = waitForMessage('adg-case29-exception', exceptionOrigin);
+        const hidingFrame = createHelperFrame(`${hidingOrigin}${helperPath}?mode=hiding&deadline=${pageDeadline}`);
+        const exceptionFrame = createHelperFrame(
+            `${exceptionOrigin}${helperPath}?mode=exception&deadline=${pageDeadline}`,
+        );
+        const [adgCheck, hidingResult, exceptionResult] = await Promise.all([
+            adgCheckPromise,
+            hidingResultPromise,
+            exceptionResultPromise,
+        ]);
+
+        assert.ok(adgCheck, 'The test filter should hide the subscription marker');
+        assert.ok(
+            hidingResult.applied,
+            'The Extended CSS hiding rule should hide the element before the exception is enabled',
+        );
+        assert.ok(
+            exceptionResult.pipelineApplied,
+            'The Extended CSS rules should run in the exception helper',
+        );
+        assert.ok(
+            exceptionResult.exceptionApplied,
+            'The Extended CSS exception should make the element visible',
+        );
+        hidingFrame.remove();
+        exceptionFrame.remove();
     });
 });

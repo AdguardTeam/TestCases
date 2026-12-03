@@ -117,6 +117,22 @@ const testsData = [
         rulesUrl: 'Filters/extended-css-rules/test-extended-css-rules.txt',
         compatibility: {
             none: [PRODUCT_TYPES.CON],
+            partial: [
+                // Case 29 uses iframes created via JS, which CoreLibs does not support.
+                ...CORELIBS_PRODUCTS.map((product) => ({
+                    product,
+                    cases: [29],
+                })),
+                // Cross-origin JS-created iframes are unverified on Safari and iOS.
+                {
+                    product: PRODUCT_TYPES.SAF,
+                    cases: [29],
+                },
+                {
+                    product: PRODUCT_TYPES.IOS,
+                    cases: [29],
+                },
+            ],
         },
         readmeUrl: 'Filters/extended-css-rules/README.md',
     },

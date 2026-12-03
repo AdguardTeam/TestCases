@@ -20,6 +20,9 @@ The format is based on [Keep a Changelog], and this project adheres to
 
 ### Fixed
 
+- Fixed timing-sensitive Extended CSS test cases and made the case 29
+  exception check detect an inactive filtering pipeline.
+
 ### Security
 
 ## [0.2.127] - 2026-11-23

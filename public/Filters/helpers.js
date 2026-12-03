@@ -186,3 +186,53 @@ export const waitForStyleApplied = async (
         checkStyle();
     });
 };
+
+/**
+ * Default computed-style condition timeout in milliseconds.
+ */
+export const COMPUTED_STYLE_TIMEOUT_MS = 3000;
+
+/**
+ * Waits for an element's computed style property to match the expected value.
+ * This is useful for styles applied through a stylesheet instead of an inline declaration.
+ *
+ * @param {Document} doc Document containing the element.
+ * @param {string} selector CSS selector for the element.
+ * @param {string} styleProperty Style property to check, e.g., 'display'.
+ * @param {string} expectedValue Expected value of the style property, e.g., 'none'.
+ * @param {number} [timeout=3000] Maximum time to wait in milliseconds.
+ * @param {number} [pollInterval=50] How often to check in milliseconds.
+ *
+ * @returns {Promise<boolean>} True if the style was applied within `timeout`,
+ * false otherwise.
+ */
+export const waitForComputedStyleApplied = async (
+    doc,
+    selector,
+    styleProperty,
+    expectedValue,
+    timeout = COMPUTED_STYLE_TIMEOUT_MS,
+    pollInterval = 50,
+) => {
+    const startTime = Date.now();
+
+    return new Promise((resolve) => {
+        const checkStyle = () => {
+            const element = doc.querySelector(selector);
+            const computedStyle = element && doc.defaultView.getComputedStyle(element);
+            if (computedStyle && computedStyle.getPropertyValue(styleProperty) === expectedValue) {
+                resolve(true);
+                return;
+            }
+
+            if (Date.now() - startTime >= timeout) {
+                resolve(false);
+                return;
+            }
+
+            setTimeout(checkStyle, pollInterval);
+        };
+
+        checkStyle();
+    });
+};

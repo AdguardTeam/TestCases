@@ -44,18 +44,19 @@ pnpm install
 ### 3. Configure the local domain
 
 The dev server binds to `local.testcases.agrd.dev` with HTTPS. Add the
-following line to your hosts file:
+following line to your hosts file. The second hostname provides a separate
+origin for cross-origin test cases:
 
 **macOS / Linux** — `/etc/hosts`:
 
 ```text
-127.0.0.1 local.testcases.agrd.dev
+127.0.0.1 local.testcases.agrd.dev local.pages.dev
 ```
 
 **Windows** — `C:\Windows\System32\drivers\etc\hosts`:
 
 ```text
-127.0.0.1 local.testcases.agrd.dev
+127.0.0.1 local.testcases.agrd.dev local.pages.dev
 ```
 
 ### 4. Generate SSL certificates
@@ -69,8 +70,8 @@ mkdir -p cert
 # Install the local CA (one-time)
 mkcert -install
 
-# Generate cert for the dev domain
-mkcert -key-file cert/key.pem -cert-file cert/cert.pem local.testcases.agrd.dev
+# Generate cert for the dev domains
+mkcert -key-file cert/key.pem -cert-file cert/cert.pem local.testcases.agrd.dev local.pages.dev
 ```
 
 These paths are referenced in [.env.development](.env.development):
