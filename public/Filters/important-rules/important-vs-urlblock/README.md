@@ -4,12 +4,12 @@
 
 There are two rules:
 
-- blocking rule for `adg3.png` with `$important` modifier;
+- blocking rule for `adg1.png` with `$important` modifier;
 - `$urlblock` exception rule.
 
 ### Expecting result
 
-`$urlblock` exception **should not** disable `$important`, `adg3.png` is blocked.
+`$urlblock` exception **should not** disable `$important`, `adg1.png` is blocked.
 
 It happens because `$important` rule has higher priority than `$urlblock` exception rule
 due to the new [rules priority policy][kb-rule-priorities].

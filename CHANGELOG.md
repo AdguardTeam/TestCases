@@ -22,6 +22,9 @@ The format is based on [Keep a Changelog], and this project adheres to
 
 - Fixed timing-sensitive Extended CSS test cases and made the case 29
   exception check detect an inactive filtering pipeline.
+- Fixed the `$important` versus `$urlblock` testcase to identify whether
+  filter activation or image blocking failed, and reduced redundant image
+  requests while waiting.
 
 ### Security
 
