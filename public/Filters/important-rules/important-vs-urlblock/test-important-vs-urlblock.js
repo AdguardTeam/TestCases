@@ -105,6 +105,8 @@ window.addEventListener('DOMContentLoaded', () => {
                 await new Promise((resolve) => {
                     setTimeout(resolve, WAIT_TIMEOUT_MS);
                 });
+                // The navigation did not happen, so let the next run retry the reload.
+                sessionStorage.removeItem(RELOADED_STORAGE_KEY);
                 assert.ok(false, 'The page should reload to apply cosmetic rules, but navigation was suppressed.');
                 return;
             }
