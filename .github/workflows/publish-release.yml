@@ -225,7 +225,8 @@ jobs:
       # answer 418 on /httpbin or set a CSP header on /csp, so check both on the
       # new deployment's own URL: on the production domain a healthy previous
       # deployment could answer instead. A failure cannot roll back: production
-      # keeps the new deployment, but the mirror release is skipped and Slack is
+      # keeps the new deployment, but the private and mirror releases are skipped
+      # and Slack is
       # notified.
       - name: Verify deployed functions
         env:
@@ -289,9 +290,26 @@ jobs:
       contents: write
       id-token: write
 
+  # Create the GitHub Release in this private repository (the release of
+  # record). Assetless, like the mirror release: the site is deployed to
+  # Cloudflare Pages, not attached to the release. Forward-only.
+  gh-release:
+    name: Create private GitHub release
+    # Waits for the approval-gated deploy, so the release of record is created
+    # only for a version that reached production.
+    needs: [tag, deploy]
+    uses: AdGuardSoftwareLimited/actions/.github/workflows/create-gh-release.yml@master
+    with:
+      team: extensions
+      tag_name: ${{ needs.tag.outputs.tag }}
+      body: ${{ needs.tag.outputs.changelog }}
+    permissions:
+      # contents: write — create the GitHub Release
+      contents: write
+
   notify:
     name: Notify success
-    needs: [tag, mirror-and-release]
+    needs: [tag, gh-release, mirror-and-release]
     runs-on: team-extensions
     timeout-minutes: 5
     # Slack action only curls an internal endpoint; no token scope needed.
@@ -310,7 +328,7 @@ jobs:
 
   notify-failure:
     name: Notify failure
-    needs: [tag, build, deploy, mirror-and-release]
+    needs: [tag, build, deploy, gh-release, mirror-and-release]
     # Fires only when a release job actually failed (skipped tag → all skipped,
     # so unrelated PR closes stay silent).
     if: failure()
@@ -325,6 +343,7 @@ jobs:
           message: >-
             :x: *filters-tests* release failed (tag: ${{ needs.tag.result }},
             build: ${{ needs.build.result }}, deploy: ${{ needs.deploy.result }},
+            private release: ${{ needs.gh-release.result }},
             release: ${{ needs.mirror-and-release.result }}) —
             <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|view run>
           color: danger

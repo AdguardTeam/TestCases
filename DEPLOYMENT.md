@@ -56,10 +56,13 @@ version tag is created from `CHANGELOG.md` only during `publish-release.yml`.
      `/csp/header-csp-default-src-none` must return a
      `Content-Security-Policy` header. The job also fails when wrangler
      printed no deployment URL. On failure production may already be updated,
-     the mirror release is not created, and Slack gets the failure notice;
+     neither the private nor the mirror release is created, and Slack gets
+     the failure notice;
+   - creates the GitHub Release of record in this repository (`gh-release`)
+     after the deploy succeeded, with the changelog section as the release
+     body;
    - mirrors the tag to the public repo `AdguardTeam/TestCases` and creates the
-     GitHub Release there, with the changelog section as the release body
-     (`mirror-and-release`);
+     public GitHub Release there, with the same body (`mirror-and-release`);
    - posts a Slack notification to `#adguard-extension-vcs` (success or
      failure).
 
@@ -90,7 +93,12 @@ To re-publish a previous version, run **`publish-release.yml`** manually
   version moves that tag to the dispatched ref.
 - Re-running a version that already has a GitHub Release may fail at the
   release-creation step **after** the deploy has already happened; the
-  Cloudflare deploy itself will have succeeded.
+  Cloudflare deploy itself will have succeeded. Two releases exist per
+  version: the private one in this repository (`gh-release`) and the public
+  one on the mirror (`mirror-and-release`); a rollback must account for both.
+- Releases are forward-only in the normal flow: the private release exists
+  from the first release after the change onward. A rollback dispatch is an
+  explicit exception — it runs `gh-release` for the older tag too.
 - The deploy job builds the `deploy` stage of the dispatched ref's own
   `Dockerfile`. Every ref before the AG-59936 fix fails at that docker build:
   its `Dockerfile` has no `deploy` stage (before AG-58459) or one built for
