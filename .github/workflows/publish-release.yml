@@ -313,7 +313,8 @@ jobs:
     runs-on: team-extensions
     timeout-minutes: 5
     # Slack action only curls an internal endpoint; no token scope needed.
-    permissions: {}
+    permissions:
+      id-token: write
     steps:
       - name: Send Slack notification
         uses: AdGuardSoftwareLimited/actions/actions/slack@master
@@ -334,7 +335,8 @@ jobs:
     if: failure()
     runs-on: team-extensions
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      id-token: write
     steps:
       - name: Send Slack failure notification
         uses: AdGuardSoftwareLimited/actions/actions/slack@master
