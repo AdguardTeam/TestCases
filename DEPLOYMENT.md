@@ -109,12 +109,13 @@ To re-publish a previous version, run **`publish-release.yml`** manually
 
 ## CI/CD
 
-| Workflow              | Trigger                              | What it does                                  |
-| --------------------- | ------------------------------------ | --------------------------------------------- |
-| `ci.yml`              | pull_request / push to master        | Lints, tests, and builds (no deploy)          |
-| `mirror.yml`          | push to master                       | Mirrors code to the public repo               |
-| `prepare-release.yml` | manual dispatch                      | Opens a release-bump PR                       |
-| `publish-release.yml` | release-bump merge / manual dispatch | Tags, builds, deploys, mirrors, releases      |
+| Workflow                    | Trigger                              | What it does                                                                      |
+| --------------------------- | ------------------------------------ | --------------------------------------------------------------------------------- |
+| `ci.yml`                    | pull_request / push to master        | Lints, tests, and builds (no deploy)                                              |
+| `mirror.yml`                | push to master                       | Mirrors code to the public repo                                                   |
+| `prepare-release.yml`       | manual dispatch                      | Opens a release-bump PR                                                           |
+| `publish-release.yml`       | release-bump merge / manual dispatch | Tags, builds, deploys, mirrors, releases                                          |
+| `cleanup-merged-branch.yml` | pull_request closed (merged only)    | Deletes the merged PR head branch unless it matches `release*`/`hotfix*`/`master` |
 
 ### CI build (ci.yml)
 
