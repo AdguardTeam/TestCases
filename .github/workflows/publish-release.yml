@@ -1,9 +1,5 @@
 name: Publish release
 
-description: >-
-  Tags the release commit, builds, deploys to Cloudflare Pages,
-  creates a GitHub Release, and notifies Slack.
-
 on:
   pull_request:
     types: [closed]

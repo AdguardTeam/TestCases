@@ -1,10 +1,5 @@
 name: CI
 
-description: >-
-  Lints, tests, and builds the site via Docker. Runs on every pull request and
-  on pushes to master. Deployment is handled separately by publish-release.yml
-  — CI never deploys.
-
 on:
   pull_request:
   # Only master on push; other branches are validated through their PR, so an
