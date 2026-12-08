@@ -1,6 +1,9 @@
 {
     "name": "filters-tests",
     "private": true,
+    "engines": {
+        "pnpm": ">=12.26.0 <13"
+    },
     "scripts": {
         "serve": "react-scripts start",
         "test": "react-scripts test",
@@ -38,19 +41,6 @@
             "last 1 chrome version",
             "last 1 firefox version",
             "last 1 safari version"
-        ]
-    },
-    "pnpm": {
-        "overrides": {
-            "fork-ts-checker-webpack-plugin": "6.5.3",
-            "eslint-plugin-react": "7.28.0"
-        },
-        "onlyBuiltDependencies": [
-            "core-js",
-            "core-js-pure",
-            "esbuild",
-            "husky",
-            "workerd"
         ]
     },
     "dependencies": {

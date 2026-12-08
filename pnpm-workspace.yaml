@@ -3,3 +3,20 @@
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - '@adguard/*'
+
+overrides:
+  fork-ts-checker-webpack-plugin: 6.5.3
+  eslint-plugin-react: 7.28.0
+
+# pnpm 12 runs only the lifecycle scripts listed here. An unlisted script
+# fails the install (strictDepBuilds is true by default), so every dependency
+# with a build script in the resolved graph must have an entry.
+allowBuilds:
+  core-js: true
+  core-js-pure: true
+  esbuild: true
+  husky: true
+  workerd: true
+  # macOS-only optional dependency. It was never approved before, and the
+  # app does not need the native watch helper, so keep its script blocked.
+  fsevents: false
