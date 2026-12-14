@@ -57,9 +57,11 @@ version tag is created from `CHANGELOG.md` only during `publish-release.yml`.
      by project convention) and fails closed: a failure stops the build job, so
      the approval is never requested. It lists no release files — `public/`
      alone holds ~310 static files and the GitHub releases are assetless — so
-     the `Coverage` row names the Cloudflare Pages deployment instead. An empty
-     changelog section adds a non-failing `No release notes` warning and no
-     annotation;
+     the `Coverage` row names the Cloudflare Pages deployment and states that
+     the empty file list refers to the assetless GitHub releases instead. An
+     empty changelog section adds a non-failing `No release notes` warning and
+     drops only the `Release notes` annotation; the `Release contents` and
+     `Changelog` annotations are still emitted;
    - deploys the artifact to Cloudflare Pages in the release pipeline's own
      deploy job (production `branch: master`);
    - checks that the Functions respond on the new deployment's own URL
@@ -182,5 +184,6 @@ next deploy run picks them up automatically.
 | Vault (`ci-secrets/ext-filters-tests`)                    | Stores the Cloudflare deploy credentials                    |
 | `AdguardTeam/TestCases`                                   | Public mirror of this repo                                  |
 | `AdGuardSoftwareLimited/actions`                          | Shared workflows (mirror, tagging, releases)                |
+| `AdGuardSoftwareLimited/ext-shared-actions`               | Shared actions (dev version, release preview)               |
 | `team-extensions` runner                                  | Self-hosted GitHub Actions runner                           |
 | `httpbin.agrd.dev` (`AdGuardSoftwareLimited/ext-httpbin`) | Backend of the `/httpbin` proxy and the deploy verification |

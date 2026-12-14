@@ -116,7 +116,7 @@ jobs:
           extra-summary-rows: |
             | Approval | `production` environment (the `deploy` job) |
             | Not gated | `tag` (git tag push) and `build` run before the approval; `gh-release` (private release) and `mirror-and-release` (public mirror) run after the approved deploy |
-            | Coverage | Site tree (`public/` alone holds ~310 static files) deployed to Cloudflare Pages `adguard-testcases`; the private release and the public mirror `AdguardTeam/TestCases` are assetless |
+            | Coverage | The site tree (`public/` alone holds ~310 static files) is deployed to Cloudflare Pages `adguard-testcases`. The file list is empty on purpose: the private release and the public mirror `AdguardTeam/TestCases` carry no assets, and the deployed site is not a release asset |
 
   deploy:
     name: Deploy to Cloudflare Pages
