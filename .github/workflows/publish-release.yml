@@ -97,11 +97,11 @@ jobs:
       # reviewer what is being released before that gate is requested. The tag
       # job already created the tag, so it is the changelog ref (and the ref
       # the deploy checks out). The step fails closed: a failure stops the
-      # build job, so the approval is never requested. The site is a tree of
-      # ~310 static files, so no files are listed: the summary describes the
-      # deployment in the Coverage row and the GitHub releases are assetless.
-      # The action is maintained in ext-shared-actions; @master is the project
-      # convention for that repository.
+      # build job, so the approval is never requested. The site has too many
+      # files to list, so none are passed: the Coverage row describes the
+      # deployed site and its Pages Functions, and the GitHub releases are
+      # assetless. The action is maintained in ext-shared-actions; @master is
+      # the project convention for that repository.
       - name: Show release contents
         uses: AdGuardSoftwareLimited/ext-shared-actions/.github/actions/show-release-contents@master
         with:
@@ -116,7 +116,7 @@ jobs:
           extra-summary-rows: |
             | Approval | `production` environment (the `deploy` job) |
             | Not gated | `tag` (git tag push) and `build` run before the approval; `gh-release` (private release) and `mirror-and-release` (public mirror) run after the approved deploy |
-            | Coverage | The site tree (`public/` alone holds ~310 static files) is deployed to Cloudflare Pages `adguard-testcases`. The file list is empty on purpose: the private release and the public mirror `AdguardTeam/TestCases` carry no assets, and the deployed site is not a release asset |
+            | Coverage | The site tree and the Pages Functions from `functions/` (csp, httpbin, userscripts-csp, Filters) are deployed to Cloudflare Pages `adguard-testcases`; a Functions-only change also reaches the approval. The file list is empty on purpose: the site tree has too many files to list, and the private release and the public mirror `AdguardTeam/TestCases` carry no assets |
 
   deploy:
     name: Deploy to Cloudflare Pages

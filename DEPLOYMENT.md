@@ -55,12 +55,15 @@ version tag is created from `CHANGELOG.md` only during `publish-release.yml`.
      section has entries, and a job summary. The preview is the shared
      `show-release-contents` action from `ext-shared-actions` (tracks `master`
      by project convention) and fails closed: a failure stops the build job, so
-     the approval is never requested. It lists no release files — `public/`
-     alone holds ~310 static files and the GitHub releases are assetless — so
-     the `Coverage` row names the Cloudflare Pages deployment and states that
-     the empty file list refers to the assetless GitHub releases instead. An
-     empty changelog section adds a non-failing `No release notes` warning and
-     drops only the `Release notes` annotation; the `Release contents` and
+     the approval is never requested. The tag already exists at that point (the
+     `tag` job ran before `build`), nothing is deployed and no release is
+     created; fix the cause and re-run the workflow to recover. It lists no
+     release files — the site tree has too many files to list and the GitHub
+     releases are assetless — so the `Coverage` row names the Cloudflare Pages
+     deployment (the site plus the Pages Functions from `functions/`) and
+     states that the empty file list refers to the assetless GitHub releases.
+     An empty changelog section adds a non-failing `No release notes` warning
+     and drops only the `Release notes` annotation; the `Release contents` and
      `Changelog` annotations are still emitted;
    - deploys the artifact to Cloudflare Pages in the release pipeline's own
      deploy job (production `branch: master`);
