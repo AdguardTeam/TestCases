@@ -93,6 +93,31 @@ jobs:
           # Only consumed by the deploy job seconds later.
           retention-days: 1
 
+      # The deploy job pauses for a production-environment approval; show the
+      # reviewer what is being released before that gate is requested. The tag
+      # job already created the tag, so it is the changelog ref (and the ref
+      # the deploy checks out). The step fails closed: a failure stops the
+      # build job, so the approval is never requested. The site has too many
+      # files to list, so none are passed: the Coverage row describes the
+      # deployed site and its Pages Functions, and the GitHub releases are
+      # assetless. The action is maintained in ext-shared-actions; @master is
+      # the project convention for that repository.
+      - name: Show release contents
+        uses: AdGuardSoftwareLimited/ext-shared-actions/.github/actions/show-release-contents@master
+        with:
+          version: ${{ needs.tag.outputs.version }}
+          tag: ${{ needs.tag.outputs.tag }}
+          notes: ${{ needs.tag.outputs.changelog }}
+          changelog-path: CHANGELOG.md
+          changelog-ref: ${{ needs.tag.outputs.tag }}
+          product: AdGuard Test Cases
+          # Raw markdown rows: trusted configuration only (gate, coverage),
+          # never release notes; notes render through the escaped excerpt.
+          extra-summary-rows: |
+            | Approval | `production` environment (the `deploy` job) |
+            | Not gated | `tag` (git tag push) and `build` run before the approval; `gh-release` (private release) and `mirror-and-release` (public mirror) run after the approved deploy |
+            | Coverage | The site tree and the Pages Functions from `functions/` (csp, httpbin, userscripts-csp, Filters) are deployed to Cloudflare Pages `adguard-testcases`; a Functions-only change also reaches the approval. The file list is empty on purpose: the site tree has too many files to list, and the private release and the public mirror `AdguardTeam/TestCases` carry no assets |
+
   deploy:
     name: Deploy to Cloudflare Pages
     needs: [tag, build]

@@ -48,8 +48,25 @@ version tag is created from `CHANGELOG.md` only during `publish-release.yml`.
    This triggers **`publish-release.yml`**, which:
    - reads the released version from `CHANGELOG.md` and creates the git tag
      (`tag-from-changelog`);
-   - builds the site artifact in Docker and deploys it to Cloudflare Pages in
-     the release pipeline's own deploy job (production `branch: master`);
+   - builds the site artifact in Docker;
+   - shows the release contents at the end of the build job, before the deploy
+     job asks for the `production` approval: the `Release contents` and
+     `Changelog` annotations, the `Release notes` excerpt when the changelog
+     section has entries, and a job summary. The preview is the shared
+     `show-release-contents` action from `ext-shared-actions` (tracks `master`
+     by project convention) and fails closed: a failure stops the build job, so
+     the approval is never requested. The tag already exists at that point (the
+     `tag` job ran before `build`), nothing is deployed and no release is
+     created; fix the cause and re-run the workflow to recover. It lists no
+     release files — the site tree has too many files to list and the GitHub
+     releases are assetless — so the `Coverage` row names the Cloudflare Pages
+     deployment (the site plus the Pages Functions from `functions/`) and
+     states that the empty file list refers to the assetless GitHub releases.
+     An empty changelog section adds a non-failing `No release notes` warning
+     and drops only the `Release notes` annotation; the `Release contents` and
+     `Changelog` annotations are still emitted;
+   - deploys the artifact to Cloudflare Pages in the release pipeline's own
+     deploy job (production `branch: master`);
    - checks that the Functions respond on the new deployment's own URL
      (`https://<id>.adguard-testcases.pages.dev`, printed by wrangler):
      `/httpbin/status/418` must return 418 and
@@ -68,7 +85,9 @@ version tag is created from `CHANGELOG.md` only during `publish-release.yml`.
 
    The deploy job targets the `production` environment (a required-reviewer
    protection rule defined in terraform-github). Approve the deployment in the
-   Actions UI when prompted.
+   Actions UI when prompted. Read the build job's `Show release contents`
+   annotations and summary first: they show the version, tag, changelog excerpt
+   and coverage before the approval is requested.
 3. `publish-release.yml` can also be triggered manually via `workflow_dispatch`
    by providing an optional `ref` — see [Rollback](#rollback).
 
@@ -168,5 +187,6 @@ next deploy run picks them up automatically.
 | Vault (`ci-secrets/ext-filters-tests`)                    | Stores the Cloudflare deploy credentials                    |
 | `AdguardTeam/TestCases`                                   | Public mirror of this repo                                  |
 | `AdGuardSoftwareLimited/actions`                          | Shared workflows (mirror, tagging, releases)                |
+| `AdGuardSoftwareLimited/ext-shared-actions`               | Shared actions (dev version, release preview)               |
 | `team-extensions` runner                                  | Self-hosted GitHub Actions runner                           |
 | `httpbin.agrd.dev` (`AdGuardSoftwareLimited/ext-httpbin`) | Backend of the `/httpbin` proxy and the deploy verification |
