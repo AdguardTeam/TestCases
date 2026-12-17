@@ -7,12 +7,12 @@ locally, and contribute code to AdGuard Test Cases.
 
 Install the following tools before starting:
 
-| Tool            | Version | Installation                                         |
-| --------------- | ------- | ---------------------------------------------------- |
-| [Node.js][node] | >= 22   | `brew install node` or [download][node]              |
-| [pnpm]          | >= 9    | `npm install -g pnpm` or see [pnpm docs][pnpm]       |
-| [mkcert]        | latest  | `brew install mkcert` or see [mkcert README][mkcert] |
-| [Wrangler] (\*) | >= 3.72 | Installed as a dev dependency via `pnpm install`     |
+| Tool            | Version         | Installation                                           |
+| --------------- | --------------- | ------------------------------------------------------ |
+| [Node.js][node] | >= 22           | `brew install node` or [download][node]                |
+| [pnpm]          | >= 12.26.0 < 13 | `npm install -g pnpm@12.26.0` or see [pnpm docs][pnpm] |
+| [mkcert]        | latest          | `brew install mkcert` or see [mkcert README][mkcert]   |
+| [Wrangler] (\*) | >= 3.72         | Installed as a dev dependency via `pnpm install`       |
 
 > (\*) Wrangler is only needed when working with Cloudflare Pages Functions
 > locally. It is included in `devDependencies` so no global install is required.

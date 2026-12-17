@@ -77,7 +77,7 @@ All commands use **pnpm**.
 | `pnpm lint:code`     | Run ESLint on `.js` and `.ts` files               |
 | `pnpm lint:md`       | Run markdownlint on `.md` files                   |
 | `pnpm stylelint`     | Run Stylelint on SCSS files in `src/styles/`      |
-| `pnpm deploy`        | Manual fallback deploy to Cloudflare Pages        |
+| `pnpm run deploy`    | Manual fallback deploy to Cloudflare Pages        |
 
 For local development with Cloudflare Functions:
 
